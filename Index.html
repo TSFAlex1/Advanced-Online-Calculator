@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Casio-style — Better Scientific Calculator</title>
+<style>
+/* ---------- Visual theme (compact handheld) ---------- */
+:root{
+  --bg:#081018;
+  --panel:#14181c;
+  --key:#2f3438;
+  --blue:#1e5bff;
+  --red:#d33a3a;
+  --op:#1f8bff;
+  --equal:#23b35a;
+  --muted:#aeb7bd;
+  --screen-bg:#e9f3ea;
+  --screen-text:#042a20;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:linear-gradient(180deg,#071217,#081018);font-family:Inter,Segoe UI,Arial,sans-serif;display:flex;align-items:center;justify-content:center}
+.calculator{
+  width: 340px;
+  border-radius:14px;
+  padding:12px;
+  background:linear-gradient(180deg,#191d20,#121416);
+  color:#fff;
+  box-shadow:0 18px 50px rgba(0,0,0,0.6);
+}
+
+/* status and small controls */
+.status-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:6px}
+.status-row .btn{background:transparent;border:1px solid rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;color:var(--muted);cursor:pointer;font-size:12px}
+
+/* display: two lines */
+.display {
+  background:var(--screen-bg);
+  color:var(--screen-text);
+  border-radius:8px;
+  padding:8px 10px;
+  min-height:64px;
+  box-shadow: inset 0 -6px 18px rgba(0,0,0,0.06);
+  margin-bottom:10px;
+}
+.display .line-top{font-size:12px;color:#637a6f;text-align:right;min-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.display .line-bot{font-size:20px;text-align:right;font-variant-numeric:tabular-nums;min-height:28px;overflow:auto}
+
+/* keypad grid */
+.keys{display:grid;grid-template-columns: repeat(6, 1fr);gap:8px}
+button.key{
+  border:0;background:var(--key);color:#fff;border-radius:999px;width:52px;height:52px;font-weight:700;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;box-shadow:0 6px 0 rgba(0,0,0,0.45);
+  user-select:none;
+}
+button.key.small{width:46px;height:46px;font-size:12px}
+button.key.flat{border-radius:10px;width:100%;height:44px}
+button.key:active{transform:translateY(2px);box-shadow:0 3px 0 rgba(0,0,0,0.55)}
+.key .pri{line-height:1}
+.key .sec{font-size:11px;color:#c9d6d0;margin-top:3px;opacity:0.95}
+
+/* color variants */
+.key.shift{background:var(--blue);color:white}
+.key.alpha{background:var(--red);color:white}
+.key.top{background:#6f42c1}
+.key.op{background:var(--op)}
+.key.equal{background:var(--equal);border-radius:12px;height:52px}
+.key.clear{background:#d64545}
+.key.muted{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.03)}
+
+/* responsive small screens */
+@media(max-width:380px){ .calculator{width:96%} .key{width:46px;height:46px} }
+
+</style>
+</head>
+<body>
+  <div class="calculator" role="application" aria-label="Casio-style scientific calculator">
+    <div class="status-row">
+      <div>DRG: <strong id="drgMode">DEG</strong></div>
+      <button id="drgToggle" class="btn">Toggle DRG</button>
+      <div style="margin-left:auto">Ans: <span id="ansSmall">0</span></div>
+    </div>
+
+    <div class="display" aria-live="polite">
+      <div id="topLine" class="line-top"></div>
+      <div id="botLine" class="line-bot">0</div>
+    </div>
+
+    <div class="keys" id="keys">
+      <!-- Row1 -->
+      <button id="shift" class="key shift small" data-main="SHIFT"><div class="pri">SHIFT</div><div class="sec">2nd</div></button>
+      <button id="alpha" class="key alpha small" data-main="ALPHA"><div class="pri">ALPHA</div><div class="sec">A</div></button>
+      <button class="key top small" data-main="MODE" data-shift="SETUP"><div class="pri">MODE</div><div class="sec">SETUP</div></button>
+      <button id="del" class="key small" data-main="DEL" data-shift="INS"><div class="pri">DEL</div><div class="sec">INS</div></button>
+      <button id="ac" class="key clear small" data-main="AC"><div class="pri">AC</div></button>
+      <button id="percent" class="key small" data-main="%"><div class="pri">%</div></button>
+
+      <!-- Row2 -->
+      <button class="key small" data-main="Ans" data-shift="Ran#"><div class="pri">Ans</div><div class="sec">Ran#</div></button>
+      <button class="key small" data-main="x^y" data-shift="x√y"><div class="pri">xʸ</div><div class="sec">x√y</div></button>
+      <button class="key small" data-main="(" data-shift=")"><div class="pri">(</div><div class="sec">)</div></button>
+      <button class="key small" data-main=")" data-shift="("><div class="pri">)</div><div class="sec">(</div></button>
+      <button class="key op small" data-main="÷"><div class="pri">÷</div></button>
+      <button class="key op small" data-main="×"><div class="pri">×</div></button>
+
+      <!-- Row3 -->
+      <button class="key top small" data-main="sin(" data-shift="sin⁻¹("><div class="pri">sin</div><div class="sec">sin⁻¹</div></button>
+      <button class="key top small" data-main="cos(" data-shift="cos⁻¹("><div class="pri">cos</div><div class="sec">cos⁻¹</div></button>
+      <button class="key top small" data-main="tan(" data-shift="tan⁻¹("><div class="pri">tan</div><div class="sec">tan⁻¹</div></button>
+      <button class="key top small" data-main="sinh(" data-shift="sinh⁻¹("><div class="pri">sinh</div><div class="sec">sinh⁻¹</div></button>
+      <button class="key top small" data-main="cosh(" data-shift="cosh⁻¹("><div class="pri">cosh</div><div class="sec">cosh⁻¹</div></button>
+      <button class="key top small" data-main="tanh(" data-shift="tanh⁻¹("><div class="pri">tanh</div><div class="sec">tanh⁻¹</div></button>
+
+      <!-- Row4 -->
+      <button class="key small" data-main="ln(" data-shift="e^x("><div class="pri">ln</div><div class="sec">eˣ</div></button>
+      <button class="key small" data-main="log(" data-shift="10^x("><div class="pri">log</div><div class="sec">10ˣ</div></button>
+      <button class="key small" data-main="√(" data-shift="³√("><div class="pri">√</div><div class="sec">³√</div></button>
+      <button class="key small" data-main="x²" data-shift="x³"><div class="pri">x²</div><div class="sec">x³</div></button>
+      <button class="key small" data-main="!" data-shift="nPr("><div class="pri">x!</div><div class="sec">nPr</div></button>
+      <button class="key small" data-main="^(-1)" data-shift="nCr("><div class="pri">x⁻¹</div><div class="sec">nCr</div></button>
+
+      <!-- Row5 -->
+      <button class="key" data-main="7"><div class="pri">7</div></button>
+      <button class="key" data-main="8"><div class="pri">8</div></button>
+      <button class="key" data-main="9"><div class="pri">9</div></button>
+      <button class="key op" data-main="−"><div class="pri">−</div></button>
+      <button id="equals" class="key equal" data-main="="><div class="pri">=</div></button>
+      <button id="drg" class="key muted small" data-main="DEG"><div class="pri">DRG</div></button>
+
+      <!-- Row6 -->
+      <button class="key" data-main="4"><div class="pri">4</div></button>
+      <button class="key" data-main="5"><div class="pri">5</div></button>
+      <button class="key" data-main="6"><div class="pri">6</div></button>
+      <button class="key op" data-main="+"><div class="pri">+</div></button>
+      <button id="mPlus" class="key small" data-main="M+"><div class="pri">M+</div></button>
+      <button id="mMinus" class="key small" data-main="M-"><div class="pri">M-</div></button>
+
+      <!-- Row7 -->
+      <button class="key" data-main="1"><div class="pri">1</div></button>
+      <button class="key" data-main="2"><div class="pri">2</div></button>
+      <button class="key" data-main="3"><div class="pri">3</div></button>
+      <button id="neg" class="key small" data-main="(-)"><div class="pri">(+/-)</div></button>
+      <button id="mc" class="key small" data-main="MC"><div class="pri">MC</div></button>
+      <button id="mr" class="key small" data-main="MR"><div class="pri">MR</div></button>
+
+      <!-- Row8 -->
+      <button class="key wide" data-main="0" style="grid-column: span 2"><div class="pri">0</div></button>
+      <button class="key small" data-main="00"><div class="pri">00</div></button>
+      <button class="key small" data-main="."><div class="pri">.</div></button>
+      <button class="key small" data-main="EXP" data-shift="EE"><div class="pri">EXP</div><div class="sec">EE</div></button>
+      <button class="key small" data-main="π" data-shift="2π"><div class="pri">π</div><div class="sec">2π</div></button>
+    </div>
+  </div>
+
+<script>
+/* ------------------ Calculator logic ------------------
+ - SHIFT (blue) toggles alternate functions (uses data-shift labels)
+ - ALPHA (red) toggles alpha (visual placeholder; could insert letters)
+ - DRG cycles between DEG / RAD / GRAD
+ - Many math helpers: factorial (gamma), nPr, nCr, trig respecting DRG
+ - Two-line display: topLine shows previous expression, botLine shows current / result
+ - SHIFT auto-resets after using a shift-function
+------------------------------------------------------ */
+
+(function(){
+  // elements
+  const topLine = document.getElementById('topLine');
+  const botLine = document.getElementById('botLine');
+  const drgModeEl = document.getElementById('drgMode');
+  const ansSmall = document.getElementById('ansSmall');
+
+  let SHIFT = false;
+  let ALPHA = false;
+  let memory = 0;
+  let lastAns = 0;
+  let drg = 'DEG'; // DEG / RAD / GRAD
+
+  // small helpers
+  function setTop(v){ topLine.textContent = v; }
+  function setBot(v){ botLine.textContent = String(v); }
+  function appendBot(v){
+    if(botLine.textContent === '0' || botLine.textContent === 'Error') botLine.textContent = String(v);
+    else botLine.textContent += String(v);
+  }
+
+  function clearAll(){
+    setTop('');
+    setBot('0');
+    SHIFT = false; ALPHA = false;
+    updateShiftAlphaUI();
+  }
+
+  function backspace(){
+    const s = botLine.textContent;
+    setBot(s.length > 1 ? s.slice(0,-1) : '0');
+  }
+
+  // math helpers: factorial (uses gamma for non-integers)
+  function factorial(n){
+    if(n < 0) return NaN;
+    if(Number.isInteger(n)){
+      let r = 1;
+      for(let i=2;i<=n;i++) r *= i;
+      return r;
+    }
+    return gamma(n+1);
+  }
+  function gamma(z){
+    const p=[676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+    if(z < 0.5) return Math.PI/(Math.sin(Math.PI*z)*gamma(1-z));
+    z -= 1;
+    let x = 0.99999999999980993;
+    for(let i=0;i<p.length;i++) x += p[i]/(z+1+i);
+    const t = z + 7.5;
+    return Math.sqrt(2*Math.PI)*Math.pow(t, z+0.5)*Math.exp(-t)*x;
+  }
+  function nPr(n,r){ if(r>n) return 0; return Math.round(factorial(n)/factorial(n-r)); }
+  function nCr(n,r){ if(r>n) return 0; return Math.round(factorial(n)/(factorial(r)*factorial(n-r))); }
+
+  // angle conversions
+  function toRad(x){ return drg === 'DEG' ? x*Math.PI/180 : drg === 'GRAD' ? x*Math.PI/200 : x; }
+  function fromRad(x){ return drg === 'DEG' ? x*180/Math.PI : drg === 'GRAD' ? x*200/Math.PI : x; }
+
+  // expose helper wrappers to evaluation scope
+  window._sin = (x) => Math.sin(toRad(x));
+  window._cos = (x) => Math.cos(toRad(x));
+  window._tan = (x) => Math.tan(toRad(x));
+  window._asin = (x) => fromRad(Math.asin(x));
+  window._acos = (x) => fromRad(Math.acos(x));
+  window._atan = (x) => fromRad(Math.atan(x));
+  window._sinh = (x) => Math.sinh ? Math.sinh(x) : (Math.exp(x)-Math.exp(-x))/2;
+  window._cosh = (x) => Math.cosh ? Math.cosh(x) : (Math.exp(x)+Math.exp(-x))/2;
+  window._tanh = (x) => Math.tanh ? Math.tanh(x) : (Math.exp(x)-Math.exp(-x))/(Math.exp(x)+Math.exp(-x));
+  window._asinh = (x) => Math.asinh ? Math.asinh(x) : Math.log(x + Math.sqrt(x*x+1));
+  window._acosh = (x) => Math.acosh ? Math.acosh(x) : Math.log(x + Math.sqrt(x*x-1));
+  window._atanh = (x) => Math.atanh ? Math.atanh(x) : 0.5*Math.log((1+x)/(1-x));
+  window._log10 = (x) => Math.log10 ? Math.log10(x) : Math.log(x)/Math.LN10;
+  window._ln = (x) => Math.log(x);
+  window._sqrt = (x) => Math.sqrt(x);
+  window._fact = factorial;
+  window._nPr = nPr;
+  window._nCr = nCr;
+  window._pi = Math.PI;
+  window._e = Math.E;
+  window._ans = () => lastAns;
+
+  // prepare expression: transform user-friendly tokens to JS + helper functions
+  function prepareExpression(raw){
+    let expr = raw;
+    expr = expr.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+    expr = expr.replace(/π/g,'_pi').replace(/\be\b/g,'_e');
+    expr = expr.replace(/Ans/g,'(_ans())');
+    expr = expr.replace(/EXP/g,'*10**'); // user may input using EXP
+    expr = expr.replace(/EE/g,'*10**');
+    // percent: convert 50% -> (50/100)
+    expr = expr.replace(/([0-9.]+)%/g,'($1/100)');
+    // factorial n! -> _fact(n)
+    expr = expr.replace(/([0-9._a-zA-Z()]+)!/g,'_fact($1)');
+    // nPr and nCr keep as _nPr( and _nCr(
+    expr = expr.replace(/nPr\(/g,'_nPr(').replace(/nCr\(/g,'_nCr(');
+    // trig inverse labels
+    expr = expr.replace(/sin⁻¹\(/g,'_asin(').replace(/sin\(/g,'_sin(');
+    expr = expr.replace(/cos⁻¹\(/g,'_acos(').replace(/cos\(/g,'_cos(');
+    expr = expr.replace(/tan⁻¹\(/g,'_atan(').replace(/tan\(/g,'_tan(');
+    expr = expr.replace(/sinh⁻¹\(/g,'_asinh(').replace(/sinh\(/g,'_sinh(');
+    expr = expr.replace(/cosh⁻¹\(/g,'_acosh(').replace(/cosh\(/g,'_cosh(');
+    expr = expr.replace(/tanh⁻¹\(/g,'_atanh(').replace(/tanh\(/g,'_tanh(');
+    // log / ln powers
+    expr = expr.replace(/10\^/g,'(10**');
+    expr = expr.replace(/\^/g,'**');
+    // sqrt tokens
+    expr = expr.replace(/√\(/g,'_sqrt(').replace(/³√\(/g,'(Math.cbrt(');
+    expr = expr.replace(/\s+/g,'');
+    return expr;
+  }
+
+  function safeEval(raw){
+    const expr = prepareExpression(raw);
+    try{
+      const fn = new Function('with(window){ return (' + expr + ')}');
+      return fn();
+    }catch(e){
+      // console.error('eval err', e, expr);
+      return NaN;
+    }
+  }
+
+  function compute(){
+    const input = botLine.textContent.trim();
+    if(!input) return;
+    const res = safeEval(input);
+    if(isNaN(res) || res === Infinity || res === -Infinity){
+      setTop(input);
+      setBot('Error');
+    } else {
+      setTop(input);
+      setBot(String(res));
+      lastAns = res;
+      ansSmall.textContent = String(res);
+    }
+    SHIFT = false; ALPHA = false; updateShiftAlphaUI();
+  }
+
+  // SHIFT/ALPHA UI behavior: swap visible primary label to data-shift when SHIFT is on
+  function updateShiftAlphaUI(){
+    const shiftBtn = document.getElementById('shift');
+    const alphaBtn = document.getElementById('alpha');
+    shiftBtn.style.boxShadow = SHIFT ? '0 4px 0 rgba(0,0,0,0.35), inset 0 0 8px rgba(30,91,255,0.12)' : '';
+    alphaBtn.style.boxShadow = ALPHA ? '0 4px 0 rgba(0,0,0,0.35), inset 0 0 8px rgba(211,58,58,0.12)' : '';
+    document.querySelectorAll('#keys button').forEach(btn=>{
+      const main = btn.getAttribute('data-main') || btn.querySelector('.pri')?.textContent || '';
+      const shiftLabel = btn.getAttribute('data-shift') || '';
+      const alphaLabel = btn.getAttribute('data-alpha') || '';
+      // update visible label: if ALPHA & alphaLabel exist -> alphaLabel
+      if(ALPHA && alphaLabel) {
+        btn.querySelector('.pri') && (btn.querySelector('.pri').textContent = alphaLabel);
+        // secondary show empty while alpha active
+        btn.querySelector('.sec') && (btn.querySelector('.sec').textContent = '');
+      } else if(SHIFT && shiftLabel) {
+        btn.querySelector('.pri') && (btn.querySelector('.pri').textContent = shiftLabel);
+        btn.querySelector('.sec') && (btn.querySelector('.sec').textContent = '');
+      } else {
+        // restore main
+        if(btn.querySelector('.pri')) btn.querySelector('.pri').textContent = main;
+        // restore secondary (match data-shift if exists)
+        if(btn.querySelector('.sec')){
+          const s = btn.getAttribute('data-shift') || '';
+          btn.querySelector('.sec').textContent = s;
+        }
+      }
+    });
+  }
+
+  // initialize: ensure each button has .pri and .sec structure
+  document.querySelectorAll('#keys button').forEach(btn=>{
+    const main = btn.getAttribute('data-main') || btn.textContent.trim();
+    const shiftLabel = btn.getAttribute('data-shift') || '';
+    const secText = shiftLabel || '';
+    btn.innerHTML = `<div class="pri">${main}</div><div class="sec">${secText}</div>`;
+  });
+
+  // central click handler
+  document.getElementById('keys').addEventListener('click', (ev) => {
+    const btn = ev.target.closest('button');
+    if(!btn) return;
+    const id = btn.id;
+    const main = btn.getAttribute('data-main') || btn.querySelector('.pri')?.textContent || '';
+    const shiftLabel = btn.getAttribute('data-shift') || '';
+    const alphaLabel = btn.getAttribute('data-alpha') || '';
+
+    // special IDs
+    if(id === 'ac'){ clearAll(); return; }
+    if(id === 'del'){ backspace(); return; }
+    if(id === 'shift'){ SHIFT = !SHIFT; ALPHA = false; updateShiftAlphaUI(); return; }
+    if(id === 'alpha'){ ALPHA = !ALPHA; SHIFT = false; updateShiftAlphaUI(); return; }
+    if(id === 'drg'){ /* single DRG button; we use DRG toggle top for clarity */ return; }
+    if(id === 'drgToggle'){ drg = drg === 'DEG' ? 'RAD' : drg === 'RAD' ? 'GRAD' : 'DEG'; document.getElementById('drgMode').textContent = drg; return; }
+    if(id === 'equals'){ compute(); return; }
+    if(id === 'mPlus'){ memory += parseFloat(botLine.textContent) || lastAns || 0; return; }
+    if(id === 'mMinus'){ memory -= parseFloat(botLine.textContent) || lastAns || 0; return; }
+    if(id === 'mc'){ memory = 0; return; }
+    if(id === 'mr'){ if(SHIFT){ memory = 0; } else appendToken(String(memory)); SHIFT=false; ALPHA=false; updateShiftAlphaUI(); return; }
+    if(id === 'neg'){ // negate current number
+      try{
+        let cur = botLine.textContent;
+        if(cur.startsWith('-')) cur = cur.slice(1);
+        else cur = '-' + cur;
+        setBot(cur);
+      }catch(e){}
+      return;
+    }
+
+    // choose label to use: SHIFT > ALPHA > main
+    let chosen = main;
+    if(SHIFT && shiftLabel) chosen = shiftLabel;
+    else if(ALPHA && alphaLabel) chosen = alphaLabel;
+
+    // map chosen label to tokens to insert
+    const token = mapLabelToToken(chosen);
+
+    // append token
+    appendToken(token);
+
+    // auto-reset SHIFT after one use (Casio behavior)
+    if(SHIFT){ SHIFT = false; updateShiftAlphaUI(); }
+    if(ALPHA){ ALPHA = false; updateShiftAlphaUI(); }
+  });
+
+  function mapLabelToToken(label){
+    // common mapping for UI labels to internal tokens (user-friendly)
+    if(label === '×' || label === '*') return '×';
+    if(label === '÷' || label === '/') return '÷';
+    if(label === '−' || label === '-') return '−';
+    if(label === '+') return '+';
+    if(label === 'π') return 'π';
+    if(label === '2π') return String(Math.PI*2);
+    if(label === 'e') return 'e';
+    if(label === 'Ans') return 'Ans';
+    if(label === 'EXP' || label === 'EE') return 'EE';
+    if(label === '%') return '%';
+    if(label === 'x²') return '**2';
+    if(label === 'x³') return '**3';
+    if(label === 'xʸ' || label === 'x^y' || label === 'xʸ') return '^';
+    if(label === 'x√y') return '^'; // user can use ^ and root syntax
+    if(label === '√') return '√(';
+    if(label === '³√') return '³√(';
+    if(label.endsWith('(')) return label; // sin(, cos( etc.
+    if(label === 'x!') return '!'; // factorial token
+    if(label === 'nPr') return 'nPr(';
+    if(label === 'nCr') return 'nCr(';
+    if(label === 'DEG' || label === 'RAD' || label === 'GRAD') return label;
+    if(label === '(' || label === ')') return label;
+    // digits and others:
+    if(/^[0-9]+$/.test(label) || label === '.' || label === '00') return label;
+    // fallback: insert as-is
+    return label;
+  }
+
+  function appendToken(tok){
+    // if botLine is zero placeholder, replace
+    if(botLine.textContent === '0' && /^(\d|\.|π|e|Ans)$/.test(tok)) {
+      setBot(tok);
+    } else {
+      // handle function tokens that want parentheses
+      if(tok === '√(' || tok === 'sin(' || tok === 'cos(' || tok === 'tan(' || tok === 'ln(' || tok === 'log(' || tok === 'sinh(' || tok === 'cosh(' || tok === 'tanh(' || tok === 'sin⁻¹(' || tok === 'cos⁻¹(' || tok === 'tan⁻¹(' || tok === '³√(') {
+        if(botLine.textContent === 'Error') setBot(tok);
+        else setBot(botLine.textContent + tok);
+      } else {
+        if(botLine.textContent === 'Error') setBot(tok);
+        else setBot(botLine.textContent + tok);
+      }
+    }
+  }
+
+  // keyboard support (basic)
+  document.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if(k >= '0' && k <= '9'){ appendToken(k); e.preventDefault(); return; }
+    if(k === '.') { appendToken('.'); e.preventDefault(); return; }
+    if(k === '+' || k === '-') { appendToken(k === '-' ? '−' : '+'); e.preventDefault(); return; }
+    if(k === '*' || k.toLowerCase() === 'x'){ appendToken('×'); e.preventDefault(); return; }
+    if(k === '/') { appendToken('÷'); e.preventDefault(); return; }
+    if(k === 'Enter'){ compute(); e.preventDefault(); return; }
+    if(k === 'Backspace'){ backspace(); e.preventDefault(); return; }
+    if(k === 'Escape'){ clearAll(); e.preventDefault(); return; }
+  });
+
+  // evaluation: convert tokens to JS expression and call safe eval
+  function prepareEvalExpr(raw){
+    let e = raw;
+    e = e.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+    e = e.replace(/π/g,'_pi').replace(/\be\b/g,'_e');
+    e = e.replace(/Ans/g,'(_ans())');
+    // EE/EXP -> *10**
+    e = e.replace(/EE/g,'*10**').replace(/EXP/g,'*10**');
+    // percent standalone
+    e = e.replace(/([0-9.]+)%/g,'($1/100)');
+    // factorial n! -> _fact(n)
+    e = e.replace(/([0-9._()a-zA-Z]+)!/g,'_fact($1)');
+    // nPr/nCr mapping
+    e = e.replace(/nPr\(/g,'_nPr(').replace(/nCr\(/g,'_nCr(');
+    // trig inverses
+    e = e.replace(/sin⁻¹\(/g,'_asin(').replace(/sin\(/g,'_sin(');
+    e = e.replace(/cos⁻¹\(/g,'_acos(').replace(/cos\(/g,'_cos(');
+    e = e.replace(/tan⁻¹\(/g,'_atan(').replace(/tan\(/g,'_tan(');
+    e = e.replace(/sinh⁻¹\(/g,'_asinh(').replace(/sinh\(/g,'_sinh(');
+    e = e.replace(/cosh⁻¹\(/g,'_acosh(').replace(/cosh\(/g,'_cosh(');
+    e = e.replace(/tanh⁻¹\(/g,'_atanh(').replace(/tanh\(/g,'_tanh(');
+    // log10 / ln
+    e = e.replace(/log\(/g,'_log10(').replace(/ln\(/g,'_ln(');
+    // sqrt
+    e = e.replace(/√\(/g,'_sqrt(').replace(/³√\(/g,'(Math.cbrt(');
+    // caret -> **
+    e = e.replace(/\^/g,'**');
+    // remove spaces
+    e = e.replace(/\s+/g,'');
+    return e;
+  }
+
+  function evaluateExpression(raw){
+    const expr = prepareEvalExpr(raw);
+    try{
+      const f = new Function('with(window){ return (' + expr + ')}');
+      return f();
+    } catch(e){
+      // console.error('eval error', e, expr);
+      return NaN;
+    }
+  }
+
+  // compute triggered by equals or Enter
+  function compute(){
+    const input = botLine.textContent.trim();
+    if(!input) return;
+    const result = evaluateExpression(input);
+    if(isNaN(result) || result === Infinity || result === -Infinity){
+      setTop(input);
+      setBot('Error');
+    } else {
+      setTop(input);
+      setBot(String(result));
+      lastAns = result;
+      ansSmall.textContent = String(result);
+    }
+    SHIFT = false; ALPHA = false; updateShiftAlphaUI();
+  }
+
+  // initialize small UI defaults
+  clearAll();
+  document.getElementById('drgMode').textContent = drg;
+  document.getElementById('ansSmall').textContent = String(lastAns);
+
+  // wire top DRG toggle
+  document.getElementById('drgToggle').addEventListener('click', () => {
+    drg = drg === 'DEG' ? 'RAD' : drg === 'RAD' ? 'GRAD' : 'DEG';
+    document.getElementById('drgMode').textContent = drg;
+  });
+
+})();
+</script>
+</body>
+</html>
